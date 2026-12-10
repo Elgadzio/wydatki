@@ -16,12 +16,14 @@ kategorie według reguł i czyści plik.
 ## Konfiguracja (jednorazowo, ok. 3 minuty)
 
 1. Otwórz **Skróty** → zakładka **Automatyzacja** (na dole ekranu, nie „Skróty” ani „Galeria”)
-   → **+** / **Nowa automatyzacja** → przewiń listę wyzwalaczy do **Transakcja** (ikona Portfela).
+   → **+** / **Nowa automatyzacja** → przewiń listę wyzwalaczy do **Portfel** (iOS 26 i nowsze)
+   albo **Transakcja** (iOS 17–18). W iOS 26+ wybierz zdarzenie po płatności kartą.
 
    > Uwaga: akcje Portfela, które widać przy dodawaniu akcji do skrótu („Otwórz kartę”,
    > „Poproś o płatność”, „Wyślij płatność”), to coś innego. Potrzebny jest **wyzwalacz
    > automatyzacji**, który uruchamia się sam po płatności.
-2. Wybierz karty, które mają być śledzone, i zostaw zaznaczone wszystkie kategorie sprzedawców.
+2. Wybierz karty, które mają być śledzone, i zostaw zaznaczone **wszystkie** kategorie sprzedawców
+   (użytkownicy zgłaszają, że przy zawężeniu kategorii automatyzacja przestaje się uruchamiać).
 3. Zaznacz **Uruchom natychmiast** (bez pytania) → **Dalej** → **Nowy pusty skrót**.
 4. Dodaj akcję **Tekst** i wpisz (zmienne wstawiasz z paska nad klawiaturą):
 
