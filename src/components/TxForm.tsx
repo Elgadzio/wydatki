@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { newId, remove, save } from '../lib/db'
+import { IconClose } from './Icons'
 import { today } from '../lib/dates'
 import { useCategories } from '../lib/hooks'
 import { parseAmount } from '../lib/money'
@@ -73,7 +74,7 @@ export function TxForm({ tx, onClose }: Props) {
       <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <header className="sheet-head">
           <h2>{tx ? 'Edytuj' : 'Nowa transakcja'}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Zamknij">✕</button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Zamknij"><IconClose /></button>
         </header>
 
         <div className="segmented" role="tablist">

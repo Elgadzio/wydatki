@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CategoryBars, Stat, Stepper } from '../components/Common'
+import { CategoryBars, PageHead, Stat } from '../components/Common'
 import { MonthlyChart, type MonthPoint } from '../components/MonthlyChart'
 import { MONTHS_SHORT } from '../lib/dates'
 import { byCategory, totals, useCategoryMap, useTransactions, yearRange } from '../lib/hooks'
@@ -49,10 +49,10 @@ export function YearView({ year, setYear, openMonth }: Props) {
   const pad = (n: number) => String(n).padStart(2, '0')
 
   return (
-    <div className="view">
-      <Stepper label={String(year)} onPrev={() => setYear(year - 1)} onNext={() => setYear(year + 1)} onReset={() => setYear(now.getFullYear())} />
+    <div className="page">
+      <PageHead title={`Rok ${year}`} onPrev={() => setYear(year - 1)} onNext={() => setYear(year + 1)} onReset={() => setYear(now.getFullYear())} isCurrent={year === now.getFullYear()} />
 
-      <section className="stats">
+      <section className="stats stats-4">
         <Stat label="Wydatki w roku" value={t.expense} tone="neg" />
         <Stat label="Przychody w roku" value={t.income} tone="pos" />
         <Stat label="Bilans" value={t.income - t.expense} tone={t.income >= t.expense ? 'pos' : 'neg'} />
@@ -60,9 +60,9 @@ export function YearView({ year, setYear, openMonth }: Props) {
       </section>
 
       <section className="card">
-        <div className="list-head">
-          <h3>Miesiąc po miesiącu</h3>
-          <button className="link" onClick={() => setShowTable(!showTable)}>{showTable ? 'Wykres' : 'Tabela'}</button>
+        <div className="card-head">
+          <h2 className="card-title">Miesiąc po miesiącu</h2>
+          <div className="segmented small"><button className={!showTable ? "on" : ""} onClick={() => setShowTable(false)}>Wykres</button><button className={showTable ? "on" : ""} onClick={() => setShowTable(true)}>Tabela</button></div>
         </div>
         {showTable ? (
           <div className="table-wrap">
@@ -100,18 +100,18 @@ export function YearView({ year, setYear, openMonth }: Props) {
         ) : (
           <>
             <MonthlyChart data={monthly} onPick={(i) => openMonth(`${year}-${pad(i + 1)}`)} />
-            <p className="muted small">Kliknij miesiąc, żeby zobaczyć szczegóły.</p>
+            <p className="muted small chart-hint">Najedź lub stuknij w miesiąc, żeby zobaczyć szczegóły.</p>
           </>
         )}
       </section>
 
-      <div className="grid2">
+      <div className="cards-2">
         <section className="card">
-          <h3>Wydatki wg kategorii</h3>
-          <CategoryBars data={spent} cats={cats} total={t.expense} />
+          <h2 className="card-title">Wydatki wg kategorii</h2>
+          <CategoryBars data={spent} cats={cats} total={t.expense} limit={8} />
         </section>
         <section className="card">
-          <h3>Przychody wg kategorii</h3>
+          <h2 className="card-title">Przychody wg kategorii</h2>
           <CategoryBars data={earned} cats={cats} total={t.income} />
           <p className="muted small" style={{ marginTop: 12 }}>
             Stopa oszczędności: <b>{t.income ? Math.round(((t.income - t.expense) / t.income) * 100) : 0}%</b> · średnio{' '}

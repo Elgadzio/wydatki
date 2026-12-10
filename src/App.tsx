@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
+import { IconAlert, IconCalendar, IconChart, IconCloud, IconPlus, IconSettings, IconSync, IconTarget } from './components/Icons'
 import { TxForm } from './components/TxForm'
 import { getKV, seedDefaults } from './lib/db'
 import { currentMonth } from './lib/dates'
@@ -13,11 +14,11 @@ import { YearView } from './views/YearView'
 
 type Tab = 'month' | 'year' | 'budgets' | 'settings'
 
-const TABS: Array<[Tab, string, string]> = [
-  ['month', 'Miesiąc', '📅'],
-  ['year', 'Rok', '📊'],
-  ['budgets', 'Budżety', '🎯'],
-  ['settings', 'Ustawienia', '⚙️'],
+const TABS: Array<[Tab, string, () => ReactElement]> = [
+  ['month', 'Miesiąc', IconCalendar],
+  ['year', 'Rok', IconChart],
+  ['budgets', 'Budżety', IconTarget],
+  ['settings', 'Ustawienia', IconSettings],
 ]
 
 export default function App() {
@@ -72,45 +73,91 @@ export default function App() {
   const syncing = syncStatus.startsWith('Synchronizuję')
   const syncError = syncStatus.startsWith('Błąd')
 
+  const signedIn = !!drive.account()
+  const go = (t: Tab) => {
+    setTab(t)
+    window.scrollTo({ top: 0 })
+  }
+
+  const syncButton = signedIn && (
+    <button
+      className={'sync-btn' + (syncError ? ' err' : '') + (syncing ? ' spinning' : '')}
+      onClick={runSync}
+      title={syncStatus || 'Synchronizuj teraz'}
+      aria-label="Synchronizuj teraz"
+    >
+      {syncError ? <IconAlert /> : syncing ? <IconSync /> : <IconCloud />}
+    </button>
+  )
+
   return (
-    <div className="app">
-      <header className="topbar">
-        <h1>Wydatki</h1>
-        {drive.account() && (
-          <button className={'sync-badge' + (syncError ? ' err' : '')} onClick={runSync} title={syncStatus || 'Synchronizuj'}>
-            {syncing ? '⟳' : syncError ? '⚠' : '☁'}
-          </button>
-        )}
-        <nav className="tabs-top">
-          {TABS.map(([id, label]) => (
-            <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="32" height="32" />
+          <span>Wydatki</span>
+        </div>
+        <button className="btn primary add-btn" onClick={() => setEditing('new')}>
+          <IconPlus /> Dodaj transakcję
+        </button>
+        <nav className="side-nav">
+          {TABS.map(([id, label, Icon]) => (
+            <button key={id} className={tab === id ? 'on' : ''} onClick={() => go(id)}>
+              <Icon />
+              {label}
+            </button>
           ))}
         </nav>
-      </header>
+        <div className="side-foot">
+          {signedIn ? (
+            <button className={'side-sync' + (syncError ? ' err' : '')} onClick={runSync} title="Synchronizuj teraz">
+              {syncError ? <IconAlert /> : syncing ? <IconSync /> : <IconCloud />}
+              <span>{syncStatus || 'Synchronizacja OneDrive'}</span>
+            </button>
+          ) : (
+            <button className="side-sync" onClick={() => go('settings')}>
+              <IconCloud />
+              <span>Dane tylko na tym urządzeniu</span>
+            </button>
+          )}
+        </div>
+      </aside>
 
-      <main>
-        {tab === 'month' && <MonthView month={month} setMonth={setMonth} onEdit={setEditing} />}
-        {tab === 'year' && (
-          <YearView
-            year={year}
-            setYear={setYear}
-            openMonth={(m) => {
-              setMonth(m)
-              setTab('month')
-            }}
-          />
-        )}
-        {tab === 'budgets' && <BudgetsView />}
-        {tab === 'settings' && <SettingsView onSync={runSync} syncStatus={syncStatus} />}
-      </main>
+      <div className="content">
+        <header className="mobile-top">
+          <span className="brand small">
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="26" height="26" />
+            Wydatki
+          </span>
+          {syncButton}
+        </header>
 
-      <button className="fab" onClick={() => setEditing('new')} aria-label="Dodaj transakcję">+</button>
+        <main>
+          {tab === 'month' && <MonthView month={month} setMonth={setMonth} onEdit={setEditing} />}
+          {tab === 'year' && (
+            <YearView
+              year={year}
+              setYear={setYear}
+              openMonth={(m) => {
+                setMonth(m)
+                go('month')
+              }}
+            />
+          )}
+          {tab === 'budgets' && <BudgetsView />}
+          {tab === 'settings' && <SettingsView onSync={runSync} syncStatus={syncStatus} />}
+        </main>
+      </div>
 
-      <nav className="tabs-bottom">
-        {TABS.map(([id, label, icon]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-            <span>{icon}</span>
-            {label}
+      <button className="fab" onClick={() => setEditing('new')} aria-label="Dodaj transakcję">
+        <IconPlus />
+      </button>
+
+      <nav className="tabbar">
+        {TABS.map(([id, label, Icon]) => (
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => go(id)}>
+            <Icon />
+            <span>{label}</span>
           </button>
         ))}
       </nav>

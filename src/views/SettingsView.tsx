@@ -1,3 +1,4 @@
+import { PageHead } from '../components/Common'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { db, exportSnapshot, getKV, mergeSnapshot, newId, PALETTE, remove, save } from '../lib/db'
@@ -8,11 +9,14 @@ import type { Category, Kind, Snapshot } from '../lib/types'
 
 export function SettingsView({ onSync, syncStatus }: { onSync: () => void; syncStatus: string }) {
   return (
-    <div className="view">
+    <div className="page">
+      <PageHead title="Ustawienia" />
+      <div className="settings-grid">
       <SyncCard onSync={onSync} syncStatus={syncStatus} />
       <CategoriesCard />
       <RulesCard />
       <BackupCard />
+      </div>
     </div>
   )
 }
@@ -31,7 +35,7 @@ function SyncCard({ onSync, syncStatus }: { onSync: () => void; syncStatus: stri
   if (!drive.isConfigured()) {
     return (
       <section className="card">
-        <h3>Synchronizacja OneDrive</h3>
+        <h2 className="card-title">Synchronizacja OneDrive</h2>
         <p className="muted">
           Brak identyfikatora aplikacji Microsoft. Zarejestruj aplikację (instrukcja w <code>README.md</code>) i wpisz go
           do pliku <code>.env.local</code> jako <code>VITE_MS_CLIENT_ID</code>. Do tego czasu dane są tylko na tym urządzeniu.
@@ -65,7 +69,7 @@ function SyncCard({ onSync, syncStatus }: { onSync: () => void; syncStatus: stri
 
   return (
     <section className="card">
-      <h3>Synchronizacja OneDrive</h3>
+      <h2 className="card-title">Synchronizacja OneDrive</h2>
       {!acc ? (
         <>
           <p className="muted">Zaloguj się kontem Microsoft. Aplikacja dostaje dostęp tylko do własnego folderu <code>Aplikacje</code> w OneDrive.</p>
@@ -166,8 +170,8 @@ function CategoriesCard() {
 
   return (
     <section className="card">
-      <div className="list-head">
-        <h3>Kategorie</h3>
+      <div className="card-head">
+        <h2 className="card-title">Kategorie</h2>
         <div className="segmented small">
           <button className={kind === 'expense' ? 'on' : ''} onClick={() => setKind('expense')}>Wydatki</button>
           <button className={kind === 'income' ? 'on' : ''} onClick={() => setKind('income')}>Przychody</button>
@@ -200,7 +204,7 @@ function RulesCard() {
   const cats = new Map(useCategories().map((c) => [c.id, c]))
   return (
     <section className="card">
-      <h3>Reguły kategoryzacji</h3>
+      <h2 className="card-title">Reguły kategoryzacji</h2>
       <p className="muted small">
         Tworzą się same, gdy przypiszesz kategorię transakcji ze sprzedawcą. Kolejne płatności u tego sprzedawcy dostaną ją automatycznie.
       </p>
@@ -248,7 +252,7 @@ function BackupCard() {
 
   return (
     <section className="card">
-      <h3>Kopia zapasowa</h3>
+      <h2 className="card-title">Kopia zapasowa</h2>
       <p className="muted small">Plik JSON z wszystkimi danymi (niezaszyfrowany — przechowuj go ostrożnie).</p>
       <div className="actions left">
         <button className="btn" onClick={download}>Pobierz kopię</button>

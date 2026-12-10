@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PageHead } from '../components/Common'
 import { remove, save } from '../lib/db'
 import { currentMonth, monthLabel, shiftMonth } from '../lib/dates'
 import { byCategory, monthRange, useBudgets, useCategories, useTransactions } from '../lib/hooks'
@@ -23,9 +24,10 @@ export function BudgetsView() {
   const totalSpent = budgets.reduce((s, b) => s + (spent.get(b.categoryId) ?? 0), 0)
 
   return (
-    <div className="view">
+    <div className="page budgets-page">
+      <PageHead title="Budżety" />
       <section className="card">
-        <h3>Miesięczne limity</h3>
+        <h2 className="card-title">Miesięczne limity</h2>
         <p className="muted small">
           Ustaw kwotę, którą chcesz wydawać na kategorię w miesiącu. Puste pole = brak limitu. Postęp widać w widoku miesiąca.
         </p>
@@ -64,7 +66,7 @@ function BudgetRow({ cat, budget, spent, avg }: { cat: Category; budget?: Budget
     <li>
       <span className="be-name">
         {cat.icon} {cat.name}
-        <span className="muted small">
+        <span className="muted small be-sub">
           {' '}teraz {formatMoney(spent)}{avg ? ` · śr. 3 mies. ${formatMoney(avg)}` : ''}
         </span>
       </span>
