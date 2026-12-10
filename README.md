@@ -7,20 +7,24 @@ Prywatna aplikacja do budżetu domowego, działająca na telefonie, tablecie i P
 - Widok miesiąca (bilans, budżety, wydatki wg kategorii, lista transakcji)
 - Widok roku (wykres i tabela miesiąc po miesiącu, kategorie, stopa oszczędności)
 - **Szyfrowana end-to-end synchronizacja przez OneDrive**: żadnego serwera, Microsoft widzi tylko szyfrogram
-- **Apple Wallet**: skrót iOS po każdej płatności dopisuje wydatek ([instrukcja](docs/skrot-wallet.md))
+- **Apple Wallet**: skrót iOS zapisuje każdą płatność w pliku w pamięci telefonu, a aplikacja importuje je jednym stuknięciem ([instrukcja](docs/skrot-wallet.md))
 - Automatyczne reguły kategoryzacji (uczą się z Twoich poprawek), kopia zapasowa JSON
 
 ## Jak to działa
 
 ```
- telefon / tablet / PC                     OneDrive (folder aplikacji)
+ iPhone                                    OneDrive (folder aplikacji)
  ┌──────────────────────┐                  ┌───────────────────────────────┐
  │ PWA + IndexedDB      │  zaszyfrowane →  │ meta.json        (sól)        │
  │ (pełna kopia lokalna)│  ← zaszyfrowane  │ devices/<id>.enc (stan urz.)  │
- └──────────────────────┘                  │ inbox/wallet.txt (ze skrótu)  │
-            ▲                              └───────────────────────────────┘
-            │                                          ▲
-            └── Skróty iOS: Transakcja Wallet ─────────┘ dopisuje linię
+ └──────────────────────┘                  └───────────────────────────────┘
+            ▲ import (przycisk „Wallet”)                 ▲ ▼ zaszyfrowane
+ ┌──────────────────────┐                  ┌───────────────────────────────┐
+ │ Na moim iPhonie/     │                  │ PC / tablet: PWA + IndexedDB  │
+ │ Wydatki/wallet.txt   │                  └───────────────────────────────┘
+ └──────────────────────┘
+            ▲ dopisuje linię po płatności
+   Skróty iOS: Portfel → „Gdy użyto karty”
 ```
 
 - Każde urządzenie trzyma pełną kopię danych lokalnie i zapisuje do OneDrive **tylko swój plik**
@@ -30,6 +34,8 @@ Prywatna aplikacja do budżetu domowego, działająca na telefonie, tablecie i P
   tylko na urządzeniu, jako nieeksportowalny klucz WebCrypto. **Hasła nie da się odzyskać.**
 - Aplikacja ma uprawnienie `Files.ReadWrite.AppFolder`, czyli dostęp wyłącznie do własnego
   folderu `OneDrive/Aplikacje/<nazwa>`, a nie do całego dysku.
+- W chmurze nie ma nic jawnego: płatności z Wallet czekają na import w pamięci iPhone'a,
+  a do OneDrive trafiają dopiero zaszyfrowane.
 
 ## Uruchomienie lokalnie
 

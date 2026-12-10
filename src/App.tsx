@@ -41,7 +41,6 @@ export default function App() {
       const r = await sync()
       const parts = []
       if (r.pulled) parts.push(`pobrano ${r.pulled}`)
-      if (r.walletImported) parts.push(`z Wallet: ${r.walletImported}`)
       if (r.pushed) parts.push('wysłano zmiany')
       setSyncStatus(`Zsynchronizowano ${new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}${parts.length ? ' · ' + parts.join(', ') : ''}`)
     } catch (e) {

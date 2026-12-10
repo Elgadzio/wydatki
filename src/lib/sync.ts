@@ -1,22 +1,21 @@
-import { db, deviceId, exportSnapshot, getKV, markDirty, mergeSnapshot, setKV } from './db'
+import { db, deviceId, exportSnapshot, getKV, mergeSnapshot, setKV } from './db'
 import { decryptJSON, deriveKey, encryptJSON, newSalt, type Envelope } from './crypto'
 import * as drive from './onedrive'
-import { categorize } from './rules'
-import type { Snapshot, Transaction } from './types'
-import { parseWalletInbox } from './wallet'
+import type { Snapshot } from './types'
 
 /*
  Układ plików w OneDrive (folder aplikacji):
    meta.json             sól do wyprowadzenia klucza + zaszyfrowany „sprawdzian” hasła
    devices/<id>.enc      pełny, zaszyfrowany stan danego urządzenia
-   inbox/wallet.txt      linie dopisywane przez skrót iOS po płatności (jawne, czyszczone po imporcie)
+
+ W chmurze nie ma nic jawnego: płatności z Apple Wallet trafiają do pliku w pamięci
+ iPhone'a i są importowane ręcznie (patrz wallet.ts), a dopiero potem szyfrowane.
 
  Każde urządzenie zapisuje WYŁĄCZNIE swój plik w devices/, więc nie ma konfliktów
  zapisu OneDrive. Odczyt = scalenie plików wszystkich urządzeń (nowsza zmiana rekordu wygrywa).
 */
 
 const META = 'meta.json'
-const INBOX = 'inbox/wallet.txt'
 const CHECK = 'wydatki-ok'
 
 interface Meta {
@@ -54,7 +53,6 @@ export async function setupPassword(password: string): Promise<'created' | 'unlo
   const key = await deriveKey(password, salt)
   const meta: Meta = { v: 1, salt, check: await encryptJSON(key, CHECK) }
   await drive.writeText(META, JSON.stringify(meta))
-  await drive.writeText(INBOX, '# Linie dopisywane przez skrót iOS: data|kwota|sprzedawca|karta\n')
   await setKV('syncKey', key)
   return 'created'
 }
@@ -66,7 +64,6 @@ export async function forgetKey(): Promise<void> {
 export interface SyncResult {
   pulled: number
   pushed: boolean
-  walletImported: number
 }
 
 let running: Promise<SyncResult> | null = null
@@ -96,10 +93,7 @@ async function doSync(): Promise<SyncResult> {
   }
   await setKV('remoteETags', eTags)
 
-  // 2. Zaimportuj płatności ze skrótu Wallet.
-  const walletImported = await importWalletInbox()
-
-  // 3. Wyślij własny stan, jeśli coś się zmieniło od ostatniego wysłania.
+  // 2. Wyślij własny stan, jeśli coś się zmieniło od ostatniego wysłania.
   const changedAt = (await getKV<number>('localChangeAt')) ?? 0
   const uploadedAt = (await getKV<number>('lastUploadAt')) ?? -1
   let pushed = false
@@ -110,48 +104,5 @@ async function doSync(): Promise<SyncResult> {
     pushed = true
   }
   await setKV('lastSyncAt', Date.now())
-  return { pulled, pushed, walletImported }
-}
-
-async function importWalletInbox(): Promise<number> {
-  const file = await drive.readText(INBOX)
-  if (!file) return 0
-  const entries = await parseWalletInbox(file.text)
-  if (!entries.length) return 0
-
-  let imported = 0
-  for (const e of entries) {
-    if (await db.transactions.get(e.id)) continue // już zaimportowane (np. przez inne urządzenie)
-    const t: Transaction = {
-      id: e.id,
-      date: e.date,
-      amount: e.amount,
-      kind: 'expense',
-      categoryId: await categorize(e.merchant),
-      note: '',
-      merchant: e.merchant || undefined,
-      card: e.card || undefined,
-      source: 'wallet',
-      updatedAt: Date.now(),
-    }
-    await db.transactions.put(t)
-    imported++
-  }
-  if (imported) await markDirty()
-
-  // Usuń zaimportowane linie. If-Match chroni przed nadpisaniem linii, którą skrót
-  // dopisał w tej samej chwili — wtedy po prostu spróbujemy przy następnej synchronizacji.
-  const done = new Set(entries.map((e) => e.line))
-  const rest = file.text.split(/\r?\n/).filter((l) => l.trim() && !done.has(l.trim()))
-  try {
-    await drive.writeText(INBOX, rest.join('\n') + (rest.length ? '\n' : ''), file.eTag)
-  } catch (err) {
-    if (!(err instanceof drive.GraphError && err.status === 412)) throw err
-  }
-  return imported
-}
-
-/** Liczba transakcji ze skrótu, którym nie przypisano kategorii. */
-export async function uncategorizedWalletCount(): Promise<number> {
-  return db.transactions.filter((t) => !t.deleted && t.source === 'wallet' && !t.categoryId).count()
+  return { pulled, pushed }
 }

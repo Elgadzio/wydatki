@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CategoryBars, PageHead, TxRow } from '../components/Common'
 import { IconSearch } from '../components/Icons'
+import { WalletImportButton } from '../components/WalletImport'
 import { currentMonth, dayLabel, monthLabel, shiftMonth, today } from '../lib/dates'
 import { byCategory, monthRange, totals, useBudgets, useCategoryMap, useTransactions } from '../lib/hooks'
 import { formatMoney } from '../lib/money'
@@ -70,7 +71,9 @@ export function MonthView({ month, setMonth, onEdit }: Props) {
         onNext={() => setMonth(shiftMonth(month, 1))}
         onReset={() => setMonth(currentMonth())}
         isCurrent={isCurrent}
-      />
+      >
+        <WalletImportButton compact />
+      </PageHead>
 
       <div className="month-layout">
         <div className="month-main">

@@ -99,3 +99,11 @@ export const IconClose = () => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Icon>
 )
+
+export const IconWallet = () => (
+  <Icon>
+    <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18a1 1 0 0 1 1 1v2" />
+    <rect x="3.5" y="7.5" width="17" height="12" rx="2.5" />
+    <path d="M16 13.5h1.5" />
+  </Icon>
+)

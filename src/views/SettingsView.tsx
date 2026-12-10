@@ -1,4 +1,5 @@
 import { PageHead } from '../components/Common'
+import { WalletImportButton } from '../components/WalletImport'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { db, exportSnapshot, getKV, mergeSnapshot, newId, PALETTE, remove, save } from '../lib/db'
@@ -13,6 +14,7 @@ export function SettingsView({ onSync, syncStatus }: { onSync: () => void; syncS
       <PageHead title="Ustawienia" />
       <div className="settings-grid">
       <SyncCard onSync={onSync} syncStatus={syncStatus} />
+      <WalletCard />
       <CategoriesCard />
       <RulesCard />
       <BackupCard />
@@ -111,16 +113,37 @@ function SyncCard({ onSync, syncStatus }: { onSync: () => void; syncStatus: stri
               Wyloguj
             </button>
           </div>
-          <details>
-            <summary>Apple Wallet → automatyczne wydatki</summary>
-            <p className="small">
-              Skrót iOS dopisuje każdą płatność do pliku <code>OneDrive/Aplikacje/&lt;nazwa aplikacji&gt;/inbox/wallet.txt</code>{' '}
-              w formacie <code>data|kwota|sprzedawca|karta</code>. Przy synchronizacji aplikacja importuje te linie, przypisuje
-              kategorię według reguł i czyści plik. Instrukcja konfiguracji skrótu jest w <code>docs/skrot-wallet.md</code>.
-            </p>
-          </details>
         </div>
       )}
+    </section>
+  )
+}
+
+// ---------------- Apple Wallet ----------------
+
+function WalletCard() {
+  return (
+    <section className="card">
+      <h2 className="card-title">Apple Wallet</h2>
+      <div className="stack">
+        <p className="muted small">
+          Skrót iOS po każdej płatności Apple Pay dopisuje linię do pliku <code>wallet.txt</code> w pamięci iPhone'a
+          (Pliki → Na moim iPhonie). Plik nie trafia do chmury. Stuknij przycisk i wybierz ten plik: nowe płatności
+          zostaną dodane, a te zaimportowane wcześniej pominięte, więc możesz wybierać ten sam plik za każdym razem.
+        </p>
+        <div className="actions left">
+          <WalletImportButton />
+        </div>
+        <details>
+          <summary>Jak skonfigurować skrót?</summary>
+          <ol className="small steps">
+            <li>Pliki → Na moim iPhonie: utwórz folder <b>Wydatki</b>.</li>
+            <li>Skróty → Automatyzacja → + → <b>Portfel</b> → <b>Gdy użyto karty</b>, zaznacz karty, <b>Uruchom natychmiast</b>.</li>
+            <li>Akcja <b>Tekst</b>: <code>[Bieżąca data]|[Kwota]|[Sprzedawca]|[Karta]</code> (data w formacie ISO 8601 z godziną; Kwota, Sprzedawca, Karta to pola <b>Wejścia skrótu</b>).</li>
+            <li>Akcja <b>Dołącz na końcu pliku tekstowego</b>: folder <b>Na moim iPhonie → Wydatki</b>, plik <code>wallet.txt</code>, nowy wiersz włączony.</li>
+          </ol>
+        </details>
+      </div>
     </section>
   )
 }
