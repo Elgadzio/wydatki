@@ -15,7 +15,12 @@ kategorie według reguł i czyści plik.
 
 ## Konfiguracja (jednorazowo, ok. 3 minuty)
 
-1. Otwórz **Skróty** → zakładka **Automatyzacja** → **+** → **Transakcja**.
+1. Otwórz **Skróty** → zakładka **Automatyzacja** (na dole ekranu, nie „Skróty” ani „Galeria”)
+   → **+** / **Nowa automatyzacja** → przewiń listę wyzwalaczy do **Transakcja** (ikona Portfela).
+
+   > Uwaga: akcje Portfela, które widać przy dodawaniu akcji do skrótu („Otwórz kartę”,
+   > „Poproś o płatność”, „Wyślij płatność”), to coś innego. Potrzebny jest **wyzwalacz
+   > automatyzacji**, który uruchamia się sam po płatności.
 2. Wybierz karty, które mają być śledzone, i zostaw zaznaczone wszystkie kategorie sprzedawców.
 3. Zaznacz **Uruchom natychmiast** (bez pytania) → **Dalej** → **Nowy pusty skrót**.
 4. Dodaj akcję **Tekst** i wpisz (zmienne wstawiasz z paska nad klawiaturą):
