@@ -3,7 +3,7 @@ import { CategoryBars, PageHead, TxRow } from '../components/Common'
 import { IconSearch } from '../components/Icons'
 import { WalletImportButton } from '../components/WalletImport'
 import { currentMonth, dayLabel, monthLabel, shiftMonth, today } from '../lib/dates'
-import { byCategory, monthRange, totals, useBudgets, useCategoryMap, useTransactions } from '../lib/hooks'
+import { bookLabels, byCategory, monthRange, totals, useBook, useBudgets, useCategoryMap, useTransactions } from '../lib/hooks'
 import { formatMoney } from '../lib/money'
 import type { Transaction } from '../lib/types'
 
@@ -23,6 +23,8 @@ export function MonthView({ month, setMonth, onEdit }: Props) {
   const [pFrom, pTo] = monthRange(prevMonth)
   const prevTxs = useTransactions(pFrom, pTo)
   const cats = useCategoryMap()
+  const book = useBook()
+  const L = bookLabels(book)
   const budgets = useBudgets()
   const [query, setQuery] = useState('')
   const [catFilter, setCatFilter] = useState<string | null>(null)
@@ -72,14 +74,16 @@ export function MonthView({ month, setMonth, onEdit }: Props) {
         onReset={() => setMonth(currentMonth())}
         isCurrent={isCurrent}
       >
-        <WalletImportButton compact />
+        {book === 'personal' && <WalletImportButton compact />}
       </PageHead>
 
       <div className="month-layout">
         <div className="month-main">
           <section className="card hero">
             <div className="hero-main">
-              <div className="eyebrow">Wydano w {MONTHS_LOC[m - 1]}</div>
+              <div className="eyebrow">
+                {L.spentIn} {MONTHS_LOC[m - 1]}
+              </div>
               <div className="hero-value">{formatMoney(t.expense)}</div>
               <div className="hero-sub">
                 {diff !== null ? (
@@ -96,7 +100,7 @@ export function MonthView({ month, setMonth, onEdit }: Props) {
                 <dd className="pos">{formatMoney(t.income)}</dd>
               </div>
               <div>
-                <dt>Bilans</dt>
+                <dt>{L.balance}</dt>
                 <dd className={balance >= 0 ? 'pos' : 'neg'}>
                   {balance > 0 ? '+' : ''}
                   {formatMoney(balance)}
@@ -118,7 +122,7 @@ export function MonthView({ month, setMonth, onEdit }: Props) {
 
           <div className="cards-2">
             <section className="card">
-              <h2 className="card-title">Wydatki wg kategorii</h2>
+              <h2 className="card-title">{L.expense} wg kategorii</h2>
               <CategoryBars
                 data={spent}
                 cats={cats}

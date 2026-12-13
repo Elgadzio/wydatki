@@ -6,7 +6,8 @@ import { getKV, seedDefaults } from './lib/db'
 import { currentMonth } from './lib/dates'
 import * as drive from './lib/onedrive'
 import { storedKey, sync } from './lib/sync'
-import type { Transaction } from './lib/types'
+import { BookContext } from './lib/hooks'
+import type { Book, Transaction } from './lib/types'
 import { BudgetsView } from './views/BudgetsView'
 import { MonthView } from './views/MonthView'
 import { SettingsView } from './views/SettingsView'
@@ -27,6 +28,22 @@ export default function App() {
   const [year, setYear] = useState(() => new Date().getFullYear())
   const [editing, setEditing] = useState<Transaction | null | 'new'>(null)
   const [syncStatus, setSyncStatus] = useState('')
+  // Wybrana księga jest ustawieniem tego urządzenia (nie synchronizujemy go).
+  const [book, setBookState] = useState<Book>(() => (localStorage.getItem('wydatki.book') === 'business' ? 'business' : 'personal'))
+  const setBook = (b: Book) => {
+    setBookState(b)
+    localStorage.setItem('wydatki.book', b)
+  }
+  const bookSwitch = (
+    <div className="segmented book-switch" role="tablist" aria-label="Księga">
+      <button role="tab" aria-selected={book === 'personal'} className={book === 'personal' ? 'on' : ''} onClick={() => setBook('personal')}>
+        Prywatne
+      </button>
+      <button role="tab" aria-selected={book === 'business'} className={book === 'business' ? 'on' : ''} onClick={() => setBook('business')}>
+        Firma
+      </button>
+    </div>
+  )
   const [authReady, setAuthReady] = useState(false)
 
   useEffect(() => {
@@ -90,12 +107,14 @@ export default function App() {
   )
 
   return (
-    <div className="shell">
+    <BookContext.Provider value={book}>
+    <div className="shell" data-book={book}>
       <aside className="sidebar">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="32" height="32" />
           <span>Wydatki</span>
         </div>
+        {bookSwitch}
         <button className="btn primary add-btn" onClick={() => setEditing('new')}>
           <IconPlus /> Dodaj transakcję
         </button>
@@ -128,6 +147,7 @@ export default function App() {
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="26" height="26" />
             Wydatki
           </span>
+          {bookSwitch}
           {syncButton}
         </header>
 
@@ -163,5 +183,6 @@ export default function App() {
 
       {editing && <TxForm tx={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </div>
+    </BookContext.Provider>
   )
 }

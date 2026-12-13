@@ -101,23 +101,47 @@ function slug(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-')
 }
 
+const BUSINESS_DEFAULTS: Array<[string, string, Kind]> = [
+  ['Materiały i towary', '📦', 'expense'],
+  ['Usługi obce', '🧾', 'expense'],
+  ['Samochód i paliwo', '🚗', 'expense'],
+  ['Sprzęt', '💻', 'expense'],
+  ['Oprogramowanie', '☁️', 'expense'],
+  ['Telefon i internet', '📱', 'expense'],
+  ['Biuro i lokal', '🏢', 'expense'],
+  ['Marketing', '📣', 'expense'],
+  ['Księgowość', '📚', 'expense'],
+  ['ZUS', '🛡️', 'expense'],
+  ['Podatki', '🏛️', 'expense'],
+  ['Podróże służbowe', '✈️', 'expense'],
+  ['Szkolenia', '🎓', 'expense'],
+  ['Inne koszty', '📎', 'expense'],
+  ['Sprzedaż (faktury)', '💼', 'income'],
+  ['Inne wpływy', '💰', 'income'],
+]
+
 /**
  * Domyślne kategorie mają stałe id i updatedAt = 0, więc dwa urządzenia,
  * które zainicjują je niezależnie, nie utworzą duplikatów, a każda edycja wygrywa.
+ * Dodawane są tylko brakujące (także kategorie firmowe u istniejących użytkowników);
+ * kategorii usuniętej przez użytkownika nie przywracamy, bo jej rekord nadal istnieje.
  */
 export async function seedDefaults(): Promise<void> {
-  if ((await db.categories.count()) > 0) return
-  await db.categories.bulkPut(
-    DEFAULTS.map(([name, icon, kind], i) => ({
-      id: `cat-${slug(name)}`,
+  const all = [
+    ...DEFAULTS.map(([name, icon, kind], i) => ({ id: `cat-${slug(name)}`, name, icon, kind, order: i, color: PALETTE[i % PALETTE.length] })),
+    ...BUSINESS_DEFAULTS.map(([name, icon, kind], i) => ({
+      id: `biz-${slug(name)}`,
       name,
       icon,
       kind,
+      book: 'business' as const,
+      order: 100 + i,
       color: PALETTE[i % PALETTE.length],
-      order: i,
-      updatedAt: 0,
     })),
-  )
+  ]
+  const existing = await db.categories.bulkGet(all.map((c) => c.id))
+  const missing = all.filter((_, i) => !existing[i]).map((c) => ({ ...c, updatedAt: 0 }))
+  if (missing.length) await db.categories.bulkPut(missing)
 }
 
 // ---------- snapshot (kopia zapasowa i synchronizacja) ----------

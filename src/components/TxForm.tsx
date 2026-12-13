@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { newId, remove, save } from '../lib/db'
 import { IconClose } from './Icons'
 import { today } from '../lib/dates'
-import { useCategories } from '../lib/hooks'
+import { bookLabels, useBook, useCategories } from '../lib/hooks'
 import { parseAmount } from '../lib/money'
 import { learn } from '../lib/rules'
-import type { Kind, Transaction } from '../lib/types'
+import { bookOf, type Kind, type Transaction } from '../lib/types'
 
 interface Props {
   tx: Transaction | null
@@ -13,7 +13,10 @@ interface Props {
 }
 
 export function TxForm({ tx, onClose }: Props) {
-  const cats = useCategories()
+  const current = useBook()
+  const book = tx ? bookOf(tx) : current
+  const L = bookLabels(book)
+  const cats = useCategories(book)
   const [kind, setKind] = useState<Kind>(tx?.kind ?? 'expense')
   const [amount, setAmount] = useState(tx ? (tx.amount / 100).toFixed(2).replace('.', ',') : '')
   const [categoryId, setCategoryId] = useState<string | null>(tx?.categoryId ?? null)
@@ -50,13 +53,14 @@ export function TxForm({ tx, onClose }: Props) {
       date,
       amount: grosze,
       kind,
+      book: book === 'business' ? 'business' : undefined,
       categoryId: visible.some((c) => c.id === categoryId) ? categoryId : null,
       note: note.trim(),
       merchant: merchant.trim() || undefined,
     }
     await save('transactions', record)
     // Zmiana kategorii u sprzedawcy = nowa reguła na przyszłość.
-    if (record.merchant && record.categoryId && record.categoryId !== tx?.categoryId) {
+    if (book === 'personal' && record.merchant && record.categoryId && record.categoryId !== tx?.categoryId) {
       await learn(record.merchant, record.categoryId)
     }
     onClose()
@@ -73,12 +77,15 @@ export function TxForm({ tx, onClose }: Props) {
     <div className="overlay" onClick={onClose}>
       <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <header className="sheet-head">
-          <h2>{tx ? 'Edytuj' : 'Nowa transakcja'}</h2>
+          <h2>
+            {tx ? 'Edytuj' : 'Nowa transakcja'}
+            {book === 'business' && <span className="book-badge">Firma</span>}
+          </h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Zamknij"><IconClose /></button>
         </header>
 
         <div className="segmented" role="tablist">
-          <button type="button" className={kind === 'expense' ? 'on' : ''} onClick={() => setKind('expense')}>Wydatek</button>
+          <button type="button" className={kind === 'expense' ? 'on' : ''} onClick={() => setKind('expense')}>{book === 'business' ? 'Koszt' : 'Wydatek'}</button>
           <button type="button" className={kind === 'income' ? 'on' : ''} onClick={() => setKind('income')}>Przychód</button>
         </div>
 
@@ -118,8 +125,8 @@ export function TxForm({ tx, onClose }: Props) {
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </label>
           <label>
-            Sprzedawca
-            <input value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="np. Biedronka" />
+            {L.counterparty}
+            <input value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder={L.counterpartyHint} />
           </label>
         </div>
         <label>

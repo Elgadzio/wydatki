@@ -3,7 +3,7 @@ import { WalletImportButton } from '../components/WalletImport'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { db, exportSnapshot, getKV, mergeSnapshot, newId, PALETTE, remove, save } from '../lib/db'
-import { useCategories } from '../lib/hooks'
+import { useAllCategories, useBook, useCategories } from '../lib/hooks'
 import * as drive from '../lib/onedrive'
 import { forgetKey, setupPassword, storedKey, vaultExists } from '../lib/sync'
 import type { Category, Kind, Snapshot } from '../lib/types'
@@ -152,6 +152,7 @@ function WalletCard() {
 
 function CategoriesCard() {
   const cats = useCategories()
+  const book = useBook()
   const [kind, setKind] = useState<Kind>('expense')
   const list = cats.filter((c) => c.kind === kind)
 
@@ -164,6 +165,7 @@ function CategoriesCard() {
       name,
       icon,
       kind,
+      book: book === 'business' ? 'business' : undefined,
       color: PALETTE[cats.length % PALETTE.length],
       order: Math.max(0, ...cats.map((c) => c.order)) + 1,
       updatedAt: 0,
@@ -194,9 +196,9 @@ function CategoriesCard() {
   return (
     <section className="card">
       <div className="card-head">
-        <h2 className="card-title">Kategorie</h2>
+        <h2 className="card-title">Kategorie {book === 'business' ? 'firmowe' : 'prywatne'}</h2>
         <div className="segmented small">
-          <button className={kind === 'expense' ? 'on' : ''} onClick={() => setKind('expense')}>Wydatki</button>
+          <button className={kind === 'expense' ? 'on' : ''} onClick={() => setKind('expense')}>{book === 'business' ? 'Koszty' : 'Wydatki'}</button>
           <button className={kind === 'income' ? 'on' : ''} onClick={() => setKind('income')}>Przychody</button>
         </div>
       </div>
@@ -224,7 +226,7 @@ function CategoriesCard() {
 
 function RulesCard() {
   const rules = useLiveQuery(async () => (await db.rules.toArray()).filter((r) => !r.deleted)) ?? []
-  const cats = new Map(useCategories().map((c) => [c.id, c]))
+  const cats = new Map(useAllCategories().map((c) => [c.id, c]))
   return (
     <section className="card">
       <h2 className="card-title">Reguły kategoryzacji</h2>

@@ -8,9 +8,17 @@ export interface SyncRecord {
 
 export type Kind = 'expense' | 'income'
 
+/** Księga: prywatne finanse albo osobno liczona firma. Brak pola = prywatne (dane sprzed podziału). */
+export type Book = 'personal' | 'business'
+
+export function bookOf(r: { book?: Book }): Book {
+  return r.book ?? 'personal'
+}
+
 export interface Category extends SyncRecord {
   name: string
   kind: Kind
+  book?: Book
   color: string
   icon: string
   order: number
@@ -24,6 +32,7 @@ export interface Transaction extends SyncRecord {
   /** Kwota w groszach, zawsze dodatnia; znak wynika z `kind`. */
   amount: number
   kind: Kind
+  book?: Book
   categoryId: string | null
   note: string
   merchant?: string

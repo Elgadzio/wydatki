@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { CategoryBars, PageHead, Stat } from '../components/Common'
 import { MonthlyChart, type MonthPoint } from '../components/MonthlyChart'
 import { MONTHS_SHORT } from '../lib/dates'
-import { byCategory, totals, useCategoryMap, useTransactions, yearRange } from '../lib/hooks'
+import { bookLabels, byCategory, totals, useBook, useCategoryMap, useTransactions, yearRange } from '../lib/hooks'
 import { formatMoney, formatShort } from '../lib/money'
 
 interface Props {
@@ -16,6 +16,7 @@ export function YearView({ year, setYear, openMonth }: Props) {
   const raw = useTransactions(from, to)
   const txs = useMemo(() => raw ?? [], [raw])
   const cats = useCategoryMap()
+  const L = bookLabels(useBook())
   const [showTable, setShowTable] = useState(false)
 
   const t = totals(txs)
@@ -53,10 +54,10 @@ export function YearView({ year, setYear, openMonth }: Props) {
       <PageHead title={`Rok ${year}`} onPrev={() => setYear(year - 1)} onNext={() => setYear(year + 1)} onReset={() => setYear(now.getFullYear())} isCurrent={year === now.getFullYear()} />
 
       <section className="stats stats-4">
-        <Stat label="Wydatki w roku" value={t.expense} tone="neg" />
+        <Stat label={`${L.expense} w roku`} value={t.expense} tone="neg" />
         <Stat label="Przychody w roku" value={t.income} tone="pos" />
-        <Stat label="Bilans" value={t.income - t.expense} tone={t.income >= t.expense ? 'pos' : 'neg'} />
-        <Stat label="Średnio wydatki / mies." value={Math.round(t.expense / activeMonths)} />
+        <Stat label={L.balance} value={t.income - t.expense} tone={t.income >= t.expense ? 'pos' : 'neg'} />
+        <Stat label={`Średnio ${L.expense.toLowerCase()} / mies.`} value={Math.round(t.expense / activeMonths)} />
       </section>
 
       <section className="card">
@@ -85,7 +86,7 @@ export function YearView({ year, setYear, openMonth }: Props) {
               </tbody>
               <tfoot>
                 <tr>
-                  <td>Wydatki</td>
+                  <td>{L.expense}</td>
                   {monthly.map((m, i) => <td key={i} className="num">{formatShort(m.expense)}</td>)}
                   <td className="num"><b>{formatShort(t.expense)}</b></td>
                 </tr>
@@ -107,14 +108,14 @@ export function YearView({ year, setYear, openMonth }: Props) {
 
       <div className="cards-2">
         <section className="card">
-          <h2 className="card-title">Wydatki wg kategorii</h2>
+          <h2 className="card-title">{L.expense} wg kategorii</h2>
           <CategoryBars data={spent} cats={cats} total={t.expense} limit={8} />
         </section>
         <section className="card">
           <h2 className="card-title">Przychody wg kategorii</h2>
           <CategoryBars data={earned} cats={cats} total={t.income} />
           <p className="muted small" style={{ marginTop: 12 }}>
-            Stopa oszczędności: <b>{t.income ? Math.round(((t.income - t.expense) / t.income) * 100) : 0}%</b> · średnio{' '}
+            {L.balance === 'Dochód' ? 'Rentowność' : 'Stopa oszczędności'}: <b>{t.income ? Math.round(((t.income - t.expense) / t.income) * 100) : 0}%</b> · średnio{' '}
             {formatMoney(Math.round((t.income - t.expense) / activeMonths))} / mies.
           </p>
         </section>
